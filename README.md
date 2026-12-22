@@ -9,6 +9,8 @@ Built using the authentic **IBM Telco Customer Churn** dataset from Kaggle.
 ![Coverage](https://img.shields.io/badge/coverage-95%25-brightgreen)
 ![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230)
 
+**Live demo:** [churn.abhinavr.com](https://churn.abhinavr.com) | **API docs:** [churn.abhinavr.com/api/docs](https://churn.abhinavr.com/api/docs)
+
 **Highlights**
 - **ML pipeline:** leakage-safe preprocessing, 5-fold stratified CV across 4 models, GridSearchCV tuning — **ROC-AUC 0.84** on a held-out test set.
 - **REST API (FastAPI):** strict schema validation, ~28 ms single-customer latency, batch scoring of 1,000 customers in ~60 ms, SHAP explanations, request tracing.
