@@ -5,12 +5,11 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
@@ -40,19 +39,20 @@ EXPECTED_CATEGORICAL_COLUMNS = [
     "PaymentMethod",
 ]
 
-EXPECTED_ALL_COLUMNS = [ID_COLUMN] + EXPECTED_CATEGORICAL_COLUMNS + EXPECTED_NUMERICAL_COLUMNS + [TARGET_COLUMN]
+EXPECTED_ALL_COLUMNS = [ID_COLUMN, *EXPECTED_CATEGORICAL_COLUMNS, *EXPECTED_NUMERICAL_COLUMNS, TARGET_COLUMN]
 
 
 class DataValidationError(Exception):
     """Raised when the dataset fails schema or integrity validation."""
+
     pass
 
 
 def load_raw_data(
-    filepath: Optional[Path | str] = None,
+    filepath: Path | str | None = None,
     handle_blank_total_charges: bool = True,
     fill_value_blank_total_charges: float = 0.0,
-) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Loads and validates the IBM Telco Customer Churn dataset.
 
     Parameters
@@ -77,10 +77,7 @@ def load_raw_data(
     DataValidationError
         If mandatory columns or the target variable are missing.
     """
-    if filepath is None:
-        target_path = DEFAULT_DATA_FILE
-    else:
-        target_path = Path(filepath)
+    target_path = DEFAULT_DATA_FILE if filepath is None else Path(filepath)
 
     if not target_path.exists():
         download_hint = (
@@ -115,9 +112,7 @@ def load_raw_data(
 
     # Target class distribution check
     target_counts = df[TARGET_COLUMN].value_counts(dropna=False).to_dict()
-    target_percentages = (
-        (df[TARGET_COLUMN].value_counts(normalize=True, dropna=False) * 100).round(2).to_dict()
-    )
+    target_percentages = (df[TARGET_COLUMN].value_counts(normalize=True, dropna=False) * 100).round(2).to_dict()
 
     # Inspect TotalCharges blank spaces and tenure relation
     blank_total_charges_mask = pd.Series(False, index=df.index)
@@ -139,7 +134,9 @@ def load_raw_data(
 
     # Convert TotalCharges safely
     if "TotalCharges" in df.columns:
-        df["TotalCharges"] = pd.to_numeric(df["TotalCharges"].astype(str).str.strip().replace("", np.nan), errors="coerce")
+        df["TotalCharges"] = pd.to_numeric(
+            df["TotalCharges"].astype(str).str.strip().replace("", np.nan), errors="coerce"
+        )
         if handle_blank_total_charges and blank_count > 0:
             logger.info(
                 "Converting %d blank 'TotalCharges' values to %s because tenure == 0 for these customers.",
@@ -151,14 +148,16 @@ def load_raw_data(
     # Construct comprehensive data quality report
     missing_values = {k: int(v) for k, v in df.isna().sum().items() if v > 0}
     data_quality_report = {
-        "source_path": str(target_path.resolve()),
+        "source_path": target_path.name,
         "rows": initial_shape[0],
         "columns": initial_shape[1],
         "duplicate_rows": duplicate_rows,
         "duplicate_customer_ids": duplicate_ids,
         "blank_total_charges_count": blank_count,
         "blank_total_charges_tenures": list(set(tenure_for_blanks)),
-        "all_blank_total_charges_have_zero_tenure": all(t == 0 for t in tenure_for_blanks) if tenure_for_blanks else True,
+        "all_blank_total_charges_have_zero_tenure": all(t == 0 for t in tenure_for_blanks)
+        if tenure_for_blanks
+        else True,
         "missing_values_after_conversion": missing_values,
         "target_class_counts": target_counts,
         "target_class_percentages": target_percentages,
@@ -168,7 +167,7 @@ def load_raw_data(
     return df, data_quality_report
 
 
-def save_data_quality_report(report: Dict[str, Any], output_path: Path | str) -> None:
+def save_data_quality_report(report: dict[str, Any], output_path: Path | str) -> None:
     """Serializes the data quality assessment report to a JSON file."""
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)

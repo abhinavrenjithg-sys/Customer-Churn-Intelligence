@@ -5,9 +5,8 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
-import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -15,19 +14,18 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 ID_COLUMN = "customerID"
 TARGET_COLUMN = "Churn"
 
-NUMERICAL_FEATURES: List[str] = [
+NUMERICAL_FEATURES: list[str] = [
     "tenure",
     "MonthlyCharges",
     "TotalCharges",
 ]
 
-CATEGORICAL_FEATURES: List[str] = [
+CATEGORICAL_FEATURES: list[str] = [
     "gender",
     "SeniorCitizen",
     "Partner",
@@ -46,15 +44,15 @@ CATEGORICAL_FEATURES: List[str] = [
     "PaymentMethod",
 ]
 
-ALL_FEATURE_COLUMNS: List[str] = NUMERICAL_FEATURES + CATEGORICAL_FEATURES
+ALL_FEATURE_COLUMNS: list[str] = NUMERICAL_FEATURES + CATEGORICAL_FEATURES
 
 TARGET_MAP = {"No": 0, "Yes": 1}
 TARGET_MAP_INVERSE = {0: "No", 1: "Yes"}
 
 
 def create_preprocessor(
-    numerical_cols: Optional[List[str]] = None,
-    categorical_cols: Optional[List[str]] = None,
+    numerical_cols: list[str] | None = None,
+    categorical_cols: list[str] | None = None,
 ) -> ColumnTransformer:
     """Builds a scikit-learn ColumnTransformer for numerical and categorical features.
 
@@ -74,15 +72,19 @@ def create_preprocessor(
     num_cols = numerical_cols if numerical_cols is not None else NUMERICAL_FEATURES
     cat_cols = categorical_cols if categorical_cols is not None else CATEGORICAL_FEATURES
 
-    numerical_pipeline = Pipeline([
-        ("imputer", SimpleImputer(strategy="median")),
-        ("scaler", StandardScaler()),
-    ])
+    numerical_pipeline = Pipeline(
+        [
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", StandardScaler()),
+        ]
+    )
 
-    categorical_pipeline = Pipeline([
-        ("imputer", SimpleImputer(strategy="most_frequent")),
-        ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
-    ])
+    categorical_pipeline = Pipeline(
+        [
+            ("imputer", SimpleImputer(strategy="most_frequent")),
+            ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+        ]
+    )
 
     preprocessor = ColumnTransformer(
         transformers=[
@@ -99,7 +101,7 @@ def split_data(
     df: pd.DataFrame,
     test_size: float = 0.20,
     random_state: int = 42,
-) -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
     """Splits dataset into stratified train and test partitions, isolating features and target.
 
     Parameters
@@ -133,7 +135,8 @@ def split_data(
         y = df[TARGET_COLUMN].astype(int)
 
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y,
+        X,
+        y,
         test_size=test_size,
         random_state=random_state,
         stratify=y,
@@ -150,9 +153,9 @@ def split_data(
     return X_train, X_test, y_train, y_test
 
 
-def get_feature_names_from_preprocessor(preprocessor: ColumnTransformer) -> List[str]:
+def get_feature_names_from_preprocessor(preprocessor: ColumnTransformer) -> list[str]:
     """Extracts output feature names from a fitted ColumnTransformer."""
-    feature_names: List[str] = []
+    feature_names: list[str] = []
     for name, trans, cols in preprocessor.transformers_:
         if name == "remainder" and trans == "drop":
             continue
@@ -171,9 +174,9 @@ def get_feature_names_from_preprocessor(preprocessor: ColumnTransformer) -> List
     return [str(fn) for fn in feature_names]
 
 
-def save_feature_config(output_path: Path | str, df: Optional[pd.DataFrame] = None) -> Dict[str, Any]:
+def save_feature_config(output_path: Path | str, df: pd.DataFrame | None = None) -> dict[str, Any]:
     """Saves metadata about the feature set, types, and categorical options to JSON."""
-    config: Dict[str, Any] = {
+    config: dict[str, Any] = {
         "numerical_features": NUMERICAL_FEATURES,
         "categorical_features": CATEGORICAL_FEATURES,
         "target_column": TARGET_COLUMN,
@@ -182,7 +185,7 @@ def save_feature_config(output_path: Path | str, df: Optional[pd.DataFrame] = No
     }
 
     if df is not None:
-        categories_dict: Dict[str, List[Any]] = {}
+        categories_dict: dict[str, list[Any]] = {}
         for col in CATEGORICAL_FEATURES:
             if col in df.columns:
                 unique_vals = sorted([str(v) for v in df[col].dropna().unique().tolist()])

@@ -1,17 +1,14 @@
 """Unit and integration tests for preprocessing pipelines, feature engineering, and data partitioning."""
 
-import pytest
-import pandas as pd
 import numpy as np
+import pandas as pd
+import pytest
 from sklearn.compose import ColumnTransformer
 
 from src.data_loader import load_raw_data
 from src.preprocessing import (
-    CATEGORICAL_FEATURES,
     ID_COLUMN,
-    NUMERICAL_FEATURES,
     TARGET_COLUMN,
-    TARGET_MAP,
     create_preprocessor,
     get_feature_names_from_preprocessor,
     split_data,
@@ -72,7 +69,7 @@ def test_split_reproducibility(loaded_data):
 
 def test_preprocessor_transformation(loaded_data):
     """Verify ColumnTransformer transforms features without data leakage."""
-    X_train, X_test, y_train, y_test = split_data(loaded_data, test_size=0.20, random_state=42)
+    X_train, X_test, _y_train, _y_test = split_data(loaded_data, test_size=0.20, random_state=42)
 
     preprocessor = create_preprocessor()
     assert isinstance(preprocessor, ColumnTransformer)

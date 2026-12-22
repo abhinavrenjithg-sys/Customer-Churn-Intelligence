@@ -4,19 +4,17 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Optional
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 # Aesthetic styling configuration
 plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
-COLOR_CHURN = "#E11D48"     # Rose / Vibrant Crimson
+COLOR_CHURN = "#E11D48"  # Rose / Vibrant Crimson
 COLOR_RETAINED = "#2563EB"  # Deep Royal Blue
 COLOR_PALETTE = [COLOR_RETAINED, COLOR_CHURN]
 FIG_DPI = 300
@@ -24,23 +22,25 @@ FIG_DPI = 300
 
 def set_plot_aesthetics() -> None:
     """Configures global matplotlib/seaborn formatting parameters."""
-    plt.rcParams.update({
-        "font.family": "sans-serif",
-        "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
-        "axes.edgecolor": "#CBD5E1",
-        "axes.linewidth": 1.0,
-        "grid.color": "#F1F5F9",
-        "grid.linestyle": "--",
-        "grid.alpha": 0.7,
-        "axes.titlesize": 13,
-        "axes.titleweight": "bold",
-        "axes.labelsize": 11,
-        "axes.labelweight": "medium",
-        "xtick.labelsize": 10,
-        "ytick.labelsize": 10,
-        "legend.fontsize": 10,
-        "figure.autolayout": True,
-    })
+    plt.rcParams.update(
+        {
+            "font.family": "sans-serif",
+            "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
+            "axes.edgecolor": "#CBD5E1",
+            "axes.linewidth": 1.0,
+            "grid.color": "#F1F5F9",
+            "grid.linestyle": "--",
+            "grid.alpha": 0.7,
+            "axes.titlesize": 13,
+            "axes.titleweight": "bold",
+            "axes.labelsize": 11,
+            "axes.labelweight": "medium",
+            "xtick.labelsize": 10,
+            "ytick.labelsize": 10,
+            "legend.fontsize": 10,
+            "figure.autolayout": True,
+        }
+    )
 
 
 def plot_churn_distribution(df: pd.DataFrame, output_dir: Path) -> Path:
@@ -49,16 +49,31 @@ def plot_churn_distribution(df: pd.DataFrame, output_dir: Path) -> Path:
     counts = df["Churn"].value_counts()
     percentages = (df["Churn"].value_counts(normalize=True) * 100).round(1)
 
-    labels = [f"Retained (No)\n{counts['No']:,} ({percentages['No']}%)",
-              f"Churned (Yes)\n{counts['Yes']:,} ({percentages['Yes']}%)"]
-    bars = ax.bar(["Retained", "Churned"], counts.values, color=[COLOR_RETAINED, COLOR_CHURN], width=0.55, edgecolor="none", alpha=0.9)
+    [
+        f"Retained (No)\n{counts['No']:,} ({percentages['No']}%)",
+        f"Churned (Yes)\n{counts['Yes']:,} ({percentages['Yes']}%)",
+    ]
+    bars = ax.bar(
+        ["Retained", "Churned"],
+        counts.values,
+        color=[COLOR_RETAINED, COLOR_CHURN],
+        width=0.55,
+        edgecolor="none",
+        alpha=0.9,
+    )
 
-    for bar, pct, cnt in zip(bars, percentages.values, counts.values):
+    for bar, pct, cnt in zip(bars, percentages.values, counts.values, strict=False):
         height = bar.get_height()
-        ax.annotate(f"{cnt:,}\n({pct}%)",
-                    xy=(bar.get_x() + bar.get_width() / 2, height),
-                    xytext=(0, 6), textcoords="offset points",
-                    ha="center", va="bottom", fontsize=10.5, fontweight="bold")
+        ax.annotate(
+            f"{cnt:,}\n({pct}%)",
+            xy=(bar.get_x() + bar.get_width() / 2, height),
+            xytext=(0, 6),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=10.5,
+            fontweight="bold",
+        )
 
     ax.set_title("Customer Churn Distribution (Class Imbalance)", pad=15)
     ax.set_ylabel("Number of Customers")
@@ -78,14 +93,26 @@ def plot_churn_by_contract(df: pd.DataFrame, output_dir: Path) -> Path:
     x = np.arange(len(contract_churn))
     width = 0.35
 
-    ax.bar(x - width/2, contract_churn["No"], width, label="Retained (No)", color=COLOR_RETAINED, alpha=0.85)
-    ax.bar(x + width/2, contract_churn["Yes"], width, label="Churned (Yes)", color=COLOR_CHURN, alpha=0.85)
+    ax.bar(x - width / 2, contract_churn["No"], width, label="Retained (No)", color=COLOR_RETAINED, alpha=0.85)
+    ax.bar(x + width / 2, contract_churn["Yes"], width, label="Churned (Yes)", color=COLOR_CHURN, alpha=0.85)
 
     for i in x:
-        ax.text(i - width/2, contract_churn.loc[contract_churn.index[i], "No"] + 1.5,
-                f"{contract_churn.loc[contract_churn.index[i], 'No']:.1f}%", ha="center", fontsize=9.5, fontweight="bold")
-        ax.text(i + width/2, contract_churn.loc[contract_churn.index[i], "Yes"] + 1.5,
-                f"{contract_churn.loc[contract_churn.index[i], 'Yes']:.1f}%", ha="center", fontsize=9.5, fontweight="bold")
+        ax.text(
+            i - width / 2,
+            contract_churn.loc[contract_churn.index[i], "No"] + 1.5,
+            f"{contract_churn.loc[contract_churn.index[i], 'No']:.1f}%",
+            ha="center",
+            fontsize=9.5,
+            fontweight="bold",
+        )
+        ax.text(
+            i + width / 2,
+            contract_churn.loc[contract_churn.index[i], "Yes"] + 1.5,
+            f"{contract_churn.loc[contract_churn.index[i], 'Yes']:.1f}%",
+            ha="center",
+            fontsize=9.5,
+            fontweight="bold",
+        )
 
     ax.set_xticks(x)
     ax.set_xticklabels(contract_churn.index)
@@ -110,7 +137,9 @@ def plot_churn_by_tenure_cohorts(df: pd.DataFrame, output_dir: Path) -> Path:
 
     crosstab = pd.crosstab(df_copy["TenureCohort"], df_copy["Churn"], normalize="index") * 100
 
-    crosstab.plot(kind="bar", stacked=True, color=[COLOR_RETAINED, COLOR_CHURN], ax=ax, alpha=0.88, edgecolor="none", width=0.6)
+    crosstab.plot(
+        kind="bar", stacked=True, color=[COLOR_RETAINED, COLOR_CHURN], ax=ax, alpha=0.88, edgecolor="none", width=0.6
+    )
     ax.set_title("Customer Retention & Churn by Tenure Cohorts", pad=15)
     ax.set_xlabel("Customer Tenure Range")
     ax.set_ylabel("Composition (%)")
@@ -131,12 +160,26 @@ def plot_churn_by_internet_service(df: pd.DataFrame, output_dir: Path) -> Path:
 
     x = np.arange(len(ct))
     width = 0.35
-    ax.bar(x - width/2, ct["No"], width, label="Retained (No)", color=COLOR_RETAINED, alpha=0.85)
-    ax.bar(x + width/2, ct["Yes"], width, label="Churned (Yes)", color=COLOR_CHURN, alpha=0.85)
+    ax.bar(x - width / 2, ct["No"], width, label="Retained (No)", color=COLOR_RETAINED, alpha=0.85)
+    ax.bar(x + width / 2, ct["Yes"], width, label="Churned (Yes)", color=COLOR_CHURN, alpha=0.85)
 
     for i in x:
-        ax.text(i - width/2, ct.iloc[i]["No"] + 1.5, f"{ct.iloc[i]['No']:.1f}%", ha="center", fontsize=9.5, fontweight="bold")
-        ax.text(i + width/2, ct.iloc[i]["Yes"] + 1.5, f"{ct.iloc[i]['Yes']:.1f}%", ha="center", fontsize=9.5, fontweight="bold")
+        ax.text(
+            i - width / 2,
+            ct.iloc[i]["No"] + 1.5,
+            f"{ct.iloc[i]['No']:.1f}%",
+            ha="center",
+            fontsize=9.5,
+            fontweight="bold",
+        )
+        ax.text(
+            i + width / 2,
+            ct.iloc[i]["Yes"] + 1.5,
+            f"{ct.iloc[i]['Yes']:.1f}%",
+            ha="center",
+            fontsize=9.5,
+            fontweight="bold",
+        )
 
     ax.set_xticks(x)
     ax.set_xticklabels(ct.index)
@@ -157,12 +200,30 @@ def plot_churn_by_payment_method(df: pd.DataFrame, output_dir: Path) -> Path:
     ct = pd.crosstab(df["PaymentMethod"], df["Churn"], normalize="index") * 100
     ct = ct.sort_values(by="Yes", ascending=True)
 
-    bars_no = ax.barh(ct.index, ct["No"], label="Retained (No)", color=COLOR_RETAINED, alpha=0.85, height=0.55)
-    bars_yes = ax.barh(ct.index, ct["Yes"], left=ct["No"], label="Churned (Yes)", color=COLOR_CHURN, alpha=0.85, height=0.55)
+    ax.barh(ct.index, ct["No"], label="Retained (No)", color=COLOR_RETAINED, alpha=0.85, height=0.55)
+    ax.barh(ct.index, ct["Yes"], left=ct["No"], label="Churned (Yes)", color=COLOR_CHURN, alpha=0.85, height=0.55)
 
-    for i, (idx, row) in enumerate(ct.iterrows()):
-        ax.text(row["No"] / 2, i, f"{row['No']:.1f}%", va="center", ha="center", color="white", fontweight="bold", fontsize=9)
-        ax.text(row["No"] + (row["Yes"] / 2), i, f"{row['Yes']:.1f}%", va="center", ha="center", color="white", fontweight="bold", fontsize=9)
+    for i, (_idx, row) in enumerate(ct.iterrows()):
+        ax.text(
+            row["No"] / 2,
+            i,
+            f"{row['No']:.1f}%",
+            va="center",
+            ha="center",
+            color="white",
+            fontweight="bold",
+            fontsize=9,
+        )
+        ax.text(
+            row["No"] + (row["Yes"] / 2),
+            i,
+            f"{row['Yes']:.1f}%",
+            va="center",
+            ha="center",
+            color="white",
+            fontweight="bold",
+            fontsize=9,
+        )
 
     ax.set_title("Churn Breakdown by Payment Method (100% Stacked)", pad=15)
     ax.set_xlabel("Proportion (%)")
@@ -185,8 +246,24 @@ def plot_monthly_charges_distribution(df: pd.DataFrame, output_dir: Path) -> Pat
     ax_box.set(xlabel="")
     ax_box.set_title("Monthly Charges ($) Distribution by Churn Status", pad=12)
 
-    sns.kdeplot(data=df[df["Churn"] == "No"], x="MonthlyCharges", label="Retained (No)", fill=True, color=COLOR_RETAINED, alpha=0.35, ax=ax_kde)
-    sns.kdeplot(data=df[df["Churn"] == "Yes"], x="MonthlyCharges", label="Churned (Yes)", fill=True, color=COLOR_CHURN, alpha=0.35, ax=ax_kde)
+    sns.kdeplot(
+        data=df[df["Churn"] == "No"],
+        x="MonthlyCharges",
+        label="Retained (No)",
+        fill=True,
+        color=COLOR_RETAINED,
+        alpha=0.35,
+        ax=ax_kde,
+    )
+    sns.kdeplot(
+        data=df[df["Churn"] == "Yes"],
+        x="MonthlyCharges",
+        label="Churned (Yes)",
+        fill=True,
+        color=COLOR_CHURN,
+        alpha=0.35,
+        ax=ax_kde,
+    )
 
     ax_kde.set_xlabel("Monthly Charges (USD)")
     ax_kde.set_ylabel("Density")
@@ -201,7 +278,17 @@ def plot_monthly_charges_distribution(df: pd.DataFrame, output_dir: Path) -> Pat
 def plot_tenure_distribution(df: pd.DataFrame, output_dir: Path) -> Path:
     """Visualizes customer tenure distribution by churn outcome."""
     fig, ax = plt.subplots(figsize=(8, 5), dpi=FIG_DPI)
-    sns.histplot(data=df, x="tenure", hue="Churn", multiple="dodge", bins=24, palette=COLOR_PALETTE, shrink=0.85, alpha=0.85, ax=ax)
+    sns.histplot(
+        data=df,
+        x="tenure",
+        hue="Churn",
+        multiple="dodge",
+        bins=24,
+        palette=COLOR_PALETTE,
+        shrink=0.85,
+        alpha=0.85,
+        ax=ax,
+    )
     ax.set_title("Customer Tenure Distribution (Months) by Churn Status", pad=15)
     ax.set_xlabel("Tenure (Months)")
     ax.set_ylabel("Customer Count")
@@ -247,7 +334,7 @@ def plot_correlation_matrix(df: pd.DataFrame, output_dir: Path) -> Path:
     return out_file
 
 
-def generate_all_eda_figures(df: pd.DataFrame, output_dir: Optional[Path | str] = None) -> list[Path]:
+def generate_all_eda_figures(df: pd.DataFrame, output_dir: Path | str | None = None) -> list[Path]:
     """Generates and persists all required EDA charts.
 
     Parameters

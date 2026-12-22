@@ -1,15 +1,13 @@
 """Unit and integration tests for data loading, schema integrity, and validation."""
 
 from pathlib import Path
-import pytest
+
 import pandas as pd
-import numpy as np
+import pytest
 
 from src.data_loader import (
     DEFAULT_DATA_FILE,
     EXPECTED_ALL_COLUMNS,
-    EXPECTED_CATEGORICAL_COLUMNS,
-    EXPECTED_NUMERICAL_COLUMNS,
     ID_COLUMN,
     TARGET_COLUMN,
     DataValidationError,
@@ -24,7 +22,7 @@ def test_raw_data_file_exists():
 
 def test_load_raw_data_schema():
     """Verify loaded dataset shape, columns, and target column."""
-    df, report = load_raw_data(DEFAULT_DATA_FILE)
+    df, _report = load_raw_data(DEFAULT_DATA_FILE)
 
     assert isinstance(df, pd.DataFrame)
     assert df.shape[0] == 7043

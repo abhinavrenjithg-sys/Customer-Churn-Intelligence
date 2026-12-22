@@ -108,18 +108,18 @@
   "test_samples": 1409,
   "test_churn_rate": 0.2654,
   "artifacts": {
-    "model_pipeline": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\artifacts\\best_model_pipeline.joblib",
-    "feature_config": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\artifacts\\feature_config.json",
-    "cv_results": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\artifacts\\cv_results.csv",
-    "threshold_analysis": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\artifacts\\threshold_analysis.csv",
-    "feature_importance": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\artifacts\\feature_importance.csv"
+    "model_pipeline": "artifacts/best_model_pipeline.joblib",
+    "feature_config": "artifacts/feature_config.json",
+    "cv_results": "artifacts/cv_results.csv",
+    "threshold_analysis": "artifacts/threshold_analysis.csv",
+    "feature_importance": "artifacts/feature_importance.csv"
   },
   "figures": {
-    "model_comparison": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\reports\\figures\\model_comparison.png",
-    "confusion_matrix": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\reports\\figures\\confusion_matrix.png",
-    "roc_curve": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\reports\\figures\\roc_curve.png",
-    "precision_recall_curve": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\reports\\figures\\precision_recall_curve.png",
-    "threshold_analysis": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\reports\\figures\\threshold_analysis.png",
-    "feature_importance": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\reports\\figures\\feature_importance.png"
+    "model_comparison": "reports/figures/model_comparison.png",
+    "confusion_matrix": "reports/figures/confusion_matrix.png",
+    "roc_curve": "reports/figures/roc_curve.png",
+    "precision_recall_curve": "reports/figures/precision_recall_curve.png",
+    "threshold_analysis": "reports/figures/threshold_analysis.png",
+    "feature_importance": "reports/figures/feature_importance.png"
   }
 }

@@ -4,6 +4,17 @@ An end-to-end Machine Learning system that predicts customer subscription churn,
 
 Built using the authentic **IBM Telco Customer Churn** dataset from Kaggle.
 
+[![CI](https://github.com/abhinavrenjithg-sys/Customer-Churn-Intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/abhinavrenjithg-sys/Customer-Churn-Intelligence/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.12%2B-blue)
+![Coverage](https://img.shields.io/badge/coverage-95%25-brightgreen)
+![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230)
+
+**Highlights**
+- **ML pipeline:** leakage-safe preprocessing, 5-fold stratified CV across 4 models, GridSearchCV tuning — **ROC-AUC 0.84** on a held-out test set.
+- **REST API (FastAPI):** strict schema validation, ~28 ms single-customer latency, batch scoring of 1,000 customers in ~60 ms, SHAP explanations, request tracing.
+- **Dashboard (Streamlit):** cohort analytics, real-time risk simulator, per-customer SHAP drivers.
+- **Engineering:** 76 automated tests (95% coverage), GitHub Actions CI (lint → test → Docker build + smoke test), Docker, AWS EC2 deployment.
+
 ![Customer Churn Intelligence Live Dashboard](reports/figures/dashboard_demo.png)
 
 ---
@@ -25,6 +36,8 @@ Built using the authentic **IBM Telco Customer Churn** dataset from Kaggle.
   - [Diagnostic Evaluation Figures](#diagnostic-evaluation-figures)
 - [Explainability & Risk Drivers](#explainability--risk-drivers)
 - [Interactive Streamlit Web Dashboard](#interactive-streamlit-web-dashboard)
+- [REST API](#rest-api)
+- [Docker](#docker)
 - [Deployment on AWS EC2](#deployment-on-aws-ec2)
 - [Reusable Inference Engine](#reusable-inference-engine)
 - [Automated Testing](#automated-testing)
@@ -44,7 +57,7 @@ In telecommunications and recurring subscription models, customer retention is o
 3. **Hyperparameter Tuning:** `GridSearchCV` optimization prioritizing ROC-AUC and Recall.
 4. **Global & Local Explainability:** TreeSHAP and feature importance providing transparent insight into why a specific subscriber is flagged.
 5. **Interactive Streamlit Web Dashboard:** Multi-page dashboard with real-time risk gauges, cohort filtering, threshold tuning, and actionable retention playbooks.
-6. **Robust Test Suite:** 22 automated unit and integration tests passing with 100% success rate.
+6. **Robust Test Suite:** 76 automated tests covering the pipeline, API and dashboard.
 
 ---
 
@@ -107,12 +120,23 @@ flowchart TD
 ## 📁 Project Structure
 
 ```
-Customer Churn Prediction/
+Customer-Churn-Intelligence/
 ├── .gitignore                      # Git exclusion rules
 ├── LICENSE                         # MIT License
 ├── README.md                       # Comprehensive documentation
-├── requirements.txt                # Pinned production dependencies
-├── app.py                          # Streamlit web application
+├── requirements.txt                # Pinned runtime dependencies
+├── requirements-dev.txt            # Test / lint tooling
+├── pyproject.toml                  # Ruff, pytest and coverage configuration
+├── Dockerfile                      # Production image (API or dashboard)
+├── docker-compose.yml              # Runs API + dashboard together
+├── .github/workflows/ci.yml        # Lint → test (3.12, 3.13) → Docker build + smoke test
+├── deploy/setup_ec2.sh             # One-command AWS EC2 setup (systemd services)
+├── api/
+│   ├── main.py                     # FastAPI service: /health, /v1/predict, /v1/predict/batch, /v1/explain
+│   └── schemas.py                  # Pydantic request/response models with strict validation
+├── app.py                          # Dashboard entry point and navigation
+├── dashboard/                      # One module per page, plus shared data and theme
+├── static/                         # Dashboard font and logo
 ├── main.py                         # Single-command end-to-end pipeline runner
 ├── artifacts/
 │   ├── best_model_pipeline.joblib  # Serialized scikit-learn pipeline
@@ -154,6 +178,11 @@ Customer Churn Prediction/
 │   ├── preprocessing.py            # ColumnTransformer and stratified partitioning
 │   └── train.py                    # 5-fold CV, GridSearchCV, model selection, persistence
 └── tests/
+    ├── conftest.py                 # Shared customer fixtures
+    ├── test_api.py                 # REST API: happy paths, validation (422), 503 when model missing
+    ├── test_dashboard.py           # Every page renders; figures match recorded metrics
+    ├── test_robustness.py          # Edge cases, risk boundaries, model-quality regression guard
+    ├── test_training_pipeline.py   # End-to-end training smoke test (temp dirs)
     ├── test_data.py                # Schema, blank TotalCharges, and null-safety tests
     ├── test_model.py               # Pipeline fitting, metric validity, and persistence tests
     ├── test_predictions.py         # Batch inference, unseen categories, and app tests
@@ -165,7 +194,7 @@ Customer Churn Prediction/
 ## 💻 Installation & Quickstart
 
 ### Prerequisites
-- Python 3.10+ (tested on Python 3.14)
+- Python 3.12+ (tested on 3.12 and 3.13 in CI)
 - Git
 
 ### Windows (PowerShell)
@@ -180,7 +209,7 @@ python -m venv .venv
 
 # 3. Upgrade pip and install dependencies
 pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # or requirements.txt for runtime only
 ```
 
 ### macOS / Linux (Bash / Zsh)
@@ -195,7 +224,7 @@ source .venv/bin/activate
 
 # 3. Upgrade pip and install dependencies
 pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # or requirements.txt for runtime only
 ```
 
 ---
@@ -302,37 +331,96 @@ For any individual customer, `src.explain` calculates the exact probability shif
 
 ## 🖥️ Interactive Streamlit Web Dashboard
 
-The web dashboard is fully interactive, featuring real-time churn prediction, cohort analytics, and automated retention recommendations.
+![Overview page](reports/figures/dashboard_demo.png)
 
-### Executive Overview View
-![Customer Churn Intelligence Executive Overview](reports/figures/dashboard_demo.png)
-
-### Real-Time Subscriber Risk Prediction & TreeSHAP Drivers
-![Subscriber Churn Prediction Simulation](reports/figures/prediction_demo.png)
-
-Launch the web application locally with:
+![Score a customer page](reports/figures/prediction_demo.png)
 
 ```bash
-python -m streamlit run app.py
+streamlit run app.py     # http://localhost:8501
 ```
 
-### Dashboard Pages
-1. **📊 Overview:** Live dataset counters, baseline churn rate, top test metrics, and executive business summaries.
-2. **🔍 Customer Analytics:** Dynamic cohort filters (tenure slider, contract, internet service, payment method) with interactive Plotly charts.
-3. **⚡ Churn Prediction:** Customer risk simulator with preset profiles, real-time probability gauge, configurable decision threshold, local SHAP drivers, and an automated retention recommendation playbook.
-4. **📈 Model Performance:** Confusion matrix, ROC curve, PR curve, threshold trade-off curve, and 5-fold cross-validation comparison table.
-5. **🧠 Explainability:** Global feature importance ranking, plain-English executive explanations, and correlation-versus-causation guidance.
-6. **ℹ️ About:** Data provenance, modeling methodology, responsible AI fairness considerations, and educational demo notices.
+| Page | What it answers |
+|---|---|
+| **Overview** | Who left, when, and which groups leave most |
+| **Segments** | How any group compares with all customers, with CSV download |
+| **Score a customer** | Risk score, the reasons behind it, and how the score moves if one detail changes |
+| **Model** | Adjustable cut-off with leavers caught, missed and false alarms; calibration, ROC and precision-recall curves |
+| **About** | Data, method and limits |
+
+Figures on the pages are calculated from the dataset or the held-out test set at load time.
+
+**Scores are not percentages.** The model uses balanced class weights, so scores run higher than real leaving rates. The dashboard shows a 0-100 score beside the share of similarly scored test customers who actually left.
+
+---
+
+## 🔌 REST API
+
+A FastAPI service exposes the model for real-time scoring. The model is loaded once at startup; every request gets an `X-Request-ID` and its latency is logged.
+
+```bash
+uvicorn api.main:app --port 8000
+# Interactive OpenAPI docs: http://localhost:8000/docs
+```
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/health` | Liveness / readiness probe (503 if the model failed to load) |
+| `GET` | `/v1/model` | Model type, feature schema and held-out test metrics |
+| `POST` | `/v1/predict` | Score one customer |
+| `POST` | `/v1/predict/batch` | Score up to 1,000 customers in one vectorized call |
+| `POST` | `/v1/explain` | Score one customer and return top SHAP risk / protective factors |
+
+```bash
+curl -X POST localhost:8000/v1/explain -H "Content-Type: application/json" -d '{
+  "customer": {"gender": "Female", "SeniorCitizen": 0, "Partner": "No", "Dependents": "No",
+    "tenure": 2, "PhoneService": "Yes", "MultipleLines": "No", "InternetService": "Fiber optic",
+    "OnlineSecurity": "No", "OnlineBackup": "No", "DeviceProtection": "No", "TechSupport": "No",
+    "StreamingTV": "Yes", "StreamingMovies": "Yes", "Contract": "Month-to-month",
+    "PaperlessBilling": "Yes", "PaymentMethod": "Electronic check",
+    "MonthlyCharges": 95.5, "TotalCharges": 191.0}
+}'
+```
+
+```json
+{
+  "prediction": {"churn_probability": 0.8861, "predicted_churn": true, "risk_category": "High Risk"},
+  "top_risk_factors": [
+    {"feature": "Contract: Month-to-month", "contribution": 0.076, "odds_impact": "+7.6% probability shift"},
+    {"feature": "tenure: 2", "contribution": 0.064, "odds_impact": "+6.4% probability shift"},
+    {"feature": "InternetService: Fiber optic", "contribution": 0.052, "odds_impact": "+5.2% probability shift"}
+  ],
+  "...": "..."
+}
+```
+
+**Design choices**
+- **Strict validation:** every categorical field only accepts values seen in training, numeric fields are range-checked and unknown fields are rejected, so bad input gets a clear `422` instead of a silently wrong score.
+- **Readable explanations:** SHAP values from one-hot columns are summed back to the original feature and labelled with the customer's actual value (`Contract: Month-to-month`), so each factor appears once.
+- **Latency:** inference runs single-threaded, which is faster than the default parallel setting for small requests on a 2-vCPU server: single-customer latency fell from ~120 ms to ~28 ms, and 1,000 customers score in ~60 ms in one vectorized call.
+
+---
+
+## 🐳 Docker
+
+```bash
+docker compose up --build        # API on :8000, dashboard on :8501
+# or individually
+docker build -t churn-intelligence .
+docker run -p 8000:8000 churn-intelligence            # REST API
+docker run -p 8501:8501 churn-intelligence dashboard  # Streamlit
+```
+
+The image runs as a non-root user and includes a `HEALTHCHECK`.
 
 ---
 
 ## ☁️ Deployment on AWS EC2
 
-The dashboard runs on a free-tier AWS EC2 instance as a `systemd` service (auto-starts on boot, restarts on failure).
+Both the dashboard and the API run on a free-tier EC2 instance as `systemd` services, which start on boot and restart on failure.
 
 1. Launch an **Ubuntu 24.04** EC2 instance (`t2.micro` / `t3.micro`).
-2. In its security group, allow inbound **TCP 8501** (and SSH 22 from your IP).
-3. SSH in and run:
+2. In its security group, allow inbound **TCP 8501** (dashboard) and **TCP 8000** (API), plus SSH 22 from your IP.
+3. Connect (e.g. EC2 Instance Connect) and run:
 
 ```bash
 git clone https://github.com/abhinavrenjithg-sys/Customer-Churn-Intelligence.git
@@ -340,15 +428,17 @@ cd Customer-Churn-Intelligence
 bash deploy/setup_ec2.sh
 ```
 
-The script adds swap, installs pinned dependencies, runs the test suite, and starts the service at `http://<public-ip>:8501`.
+The script adds swap, installs the pinned dependencies and runs the full test suite. If any test fails, the deploy stops. Otherwise it starts:
+- Dashboard → `http://<public-ip>:8501`
+- API docs → `http://<public-ip>:8000/docs`
 
 Update a running deployment:
 
 ```bash
-git pull && sudo systemctl restart churn
+git pull && sudo systemctl restart churn-dashboard churn-api
 ```
 
-> Dependencies are pinned in `requirements.txt`: the saved model was trained with scikit-learn 1.9.0 and does not load on newer versions.
+> Dependencies are pinned in `requirements.txt`. The saved model was trained with scikit-learn 1.9.0 and does not load on newer versions.
 
 ---
 
@@ -395,19 +485,21 @@ print("Top Risks:", result["explanation"]["top_risk_factors"])
 
 ## 🧪 Automated Testing
 
-Execute the 22 automated unit and integration tests via pytest:
-
 ```bash
-python -m pytest tests -v
+pytest --cov                 # 76 tests, 95% coverage
+ruff check . && ruff format --check .
 ```
 
-### Test Coverage Highlights
-- `tests/test_data.py`: Schema validation, 11 zero-tenure blank TotalCharges conversion, duplicate ID verification, target distribution, missing file handling.
-- `tests/test_preprocessing.py`: Feature isolation, target encoding, stratified split proportions, split reproducibility, ColumnTransformer leakage safety.
-- `tests/test_model.py`: Model candidate instantiation, metric accuracy, probability bounds `[0.0, 1.0]`, pipeline persistence, threshold monotonicity.
-- `tests/test_predictions.py`: Single prediction, batch prediction, out-of-vocabulary category handling, missing column imputation, TreeSHAP local explanations, Streamlit loaders.
+| Suite | What it covers |
+|---|---|
+| `test_api.py` | Every endpoint, request-ID tracing, 422 on invalid categories / types / ranges / unknown fields, batch limits, 503 when the model is missing |
+| `test_dashboard.py` | Every page renders, presets, filters, cut-off, and on-screen counts matching the recorded confusion matrix |
+| `test_robustness.py` | Risk-band boundaries, threshold validation, `None`/blank handling, determinism, explanation de-duplication, **no training/serving skew**, **ROC-AUC ≥ 0.82 regression guard** |
+| `test_training_pipeline.py` | Full train → evaluate → persist run on a stratified sample, written to temp dirs; checks the tuned model beats the dummy baseline and saved paths are portable |
+| `test_data.py`, `test_preprocessing.py` | Schema validation, zero-tenure `TotalCharges`, stratified splits, leakage-safe `ColumnTransformer` |
+| `test_model.py`, `test_predictions.py` | Metric correctness, artifact loading, batch/single inference, unseen categories, SHAP explanations |
 
-**Result:** `22 passed in 7.26s (100% pass rate)`.
+Every push runs the same checks in **GitHub Actions**, then builds the Docker image and smoke-tests `/health`.
 
 ---
 
@@ -423,7 +515,8 @@ python -m pytest tests -v
 ## 🚀 Future Improvements
 
 - [ ] **Survival Analysis (Cox Proportional Hazards):** Model time-to-churn dynamically across customer lifecycles.
-- [ ] **FastAPI REST Service:** Containerized Docker deployment with OpenAPI documentation and token-based authentication.
+- [x] **FastAPI REST Service** with Docker and OpenAPI docs
+- [ ] **API authentication & rate limiting** (API keys / AWS API Gateway)
 - [ ] **Automated MLflow Tracking:** Continuous logging of model parameters, artifacts, and data drift metrics.
 - [ ] **Causal Uplift Modeling:** Predict which customers will respond positively to retention offers versus those who would renew organically.
 

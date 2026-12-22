@@ -1,16 +1,14 @@
 """Unit and integration tests for model training, metrics calculation, and serialization."""
 
-from pathlib import Path
-import pytest
-import numpy as np
-import pandas as pd
 import joblib
+import numpy as np
+import pytest
 from sklearn.pipeline import Pipeline
 
 from src.data_loader import load_raw_data
-from src.evaluate import calculate_metrics, analyze_thresholds
-from src.preprocessing import create_preprocessor, split_data
-from src.train import get_candidate_models, ARTIFACTS_DIR
+from src.evaluate import analyze_thresholds, calculate_metrics
+from src.preprocessing import split_data
+from src.train import ARTIFACTS_DIR, get_candidate_models
 
 
 @pytest.fixture(scope="module")
@@ -56,7 +54,7 @@ def test_saved_model_artifact_loading_and_prediction(train_test_data):
     pipeline = joblib.load(model_path)
     assert isinstance(pipeline, Pipeline)
 
-    X_train, X_test, y_train, y_test = train_test_data
+    _X_train, X_test, _y_train, _y_test = train_test_data
 
     # Predict on test slice
     test_slice = X_test.head(10)
@@ -81,7 +79,7 @@ def test_threshold_analysis_monotonicity_or_bounds(train_test_data):
     """Verify threshold analysis returns valid metrics within [0, 1]."""
     model_path = ARTIFACTS_DIR / "best_model_pipeline.joblib"
     pipeline = joblib.load(model_path)
-    X_train, X_test, y_train, y_test = train_test_data
+    _X_train, X_test, _y_train, y_test = train_test_data
 
     probas = pipeline.predict_proba(X_test)[:, 1]
     th_df = analyze_thresholds(y_test, probas, thresholds=np.array([0.2, 0.5, 0.8]))
@@ -91,4 +89,7 @@ def test_threshold_analysis_monotonicity_or_bounds(train_test_data):
         assert (th_df[col] >= 0.0).all() and (th_df[col] <= 1.0).all()
 
     # Lower threshold should yield higher or equal recall
-    assert th_df.loc[th_df["threshold"] == 0.2, "recall"].values[0] >= th_df.loc[th_df["threshold"] == 0.8, "recall"].values[0]
+    assert (
+        th_df.loc[th_df["threshold"] == 0.2, "recall"].values[0]
+        >= th_df.loc[th_df["threshold"] == 0.8, "recall"].values[0]
+    )

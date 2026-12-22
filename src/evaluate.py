@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -24,12 +23,11 @@ from sklearn.metrics import (
     roc_curve,
 )
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
-COLOR_CHURN = "#E11D48"     # Rose / Vibrant Crimson
+COLOR_CHURN = "#E11D48"  # Rose / Vibrant Crimson
 COLOR_RETAINED = "#2563EB"  # Deep Royal Blue
-COLOR_ACCENT = "#8B5CF6"    # Purple accent
+COLOR_ACCENT = "#8B5CF6"  # Purple accent
 FIG_DPI = 300
 
 
@@ -37,7 +35,7 @@ def calculate_metrics(
     y_true: np.ndarray | pd.Series,
     y_pred_proba: np.ndarray,
     threshold: float = 0.5,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Computes comprehensive binary classification metrics for the positive (churn=1) class.
 
     Parameters
@@ -97,7 +95,7 @@ def calculate_metrics(
 def analyze_thresholds(
     y_true: np.ndarray | pd.Series,
     y_pred_proba: np.ndarray,
-    thresholds: Optional[np.ndarray] = None,
+    thresholds: np.ndarray | None = None,
 ) -> pd.DataFrame:
     """Evaluates Precision, Recall, and F1 across an array of decision thresholds."""
     if thresholds is None:
@@ -111,12 +109,14 @@ def analyze_thresholds(
         rec = recall_score(y_true_arr, y_pred_bin, pos_label=1, zero_division=0)
         prec = precision_score(y_true_arr, y_pred_bin, pos_label=1, zero_division=0)
         f1 = f1_score(y_true_arr, y_pred_bin, pos_label=1, zero_division=0)
-        records.append({
-            "threshold": round(float(th), 3),
-            "precision": round(float(prec), 4),
-            "recall": round(float(rec), 4),
-            "f1_score": round(float(f1), 4),
-        })
+        records.append(
+            {
+                "threshold": round(float(th), 3),
+                "precision": round(float(prec), 4),
+                "recall": round(float(rec), 4),
+                "f1_score": round(float(f1), 4),
+            }
+        )
 
     return pd.DataFrame(records)
 
@@ -150,8 +150,10 @@ def plot_confusion_matrix(
     ax.set_ylabel("True Ground-Truth", fontweight="bold", labelpad=10)
 
     # Annotate business quadrants
-    labels = [["True Negatives", "False Positives\n(Unnecessary Retention Outreach)"],
-              ["False Negatives\n(Missed Churners!)", "True Positives\n(Successfully Flagged Churn)"]]
+    labels = [
+        ["True Negatives", "False Positives\n(Unnecessary Retention Outreach)"],
+        ["False Negatives\n(Missed Churners!)", "True Positives\n(Successfully Flagged Churn)"],
+    ]
     for i in range(2):
         for j in range(2):
             ax.text(j + 0.5, i + 0.75, labels[i][j], ha="center", va="center", color="#475569", fontsize=7.5)
@@ -233,12 +235,24 @@ def plot_threshold_analysis(
     fig, ax = plt.subplots(figsize=(8, 5), dpi=FIG_DPI)
     ax.plot(threshold_df["threshold"], threshold_df["precision"], label="Precision", color="#059669", lw=2.2)
     ax.plot(threshold_df["threshold"], threshold_df["recall"], label="Recall", color=COLOR_CHURN, lw=2.2)
-    ax.plot(threshold_df["threshold"], threshold_df["f1_score"], label="F1-Score", color=COLOR_RETAINED, lw=2.2, linestyle="--")
+    ax.plot(
+        threshold_df["threshold"],
+        threshold_df["f1_score"],
+        label="F1-Score",
+        color=COLOR_RETAINED,
+        lw=2.2,
+        linestyle="--",
+    )
 
     # Find optimal F1 threshold
     best_f1_row = threshold_df.loc[threshold_df["f1_score"].idxmax()]
-    ax.axvline(x=best_f1_row["threshold"], color="#D97706", linestyle=":", lw=1.8,
-               label=f"Max F1 ({best_f1_row['f1_score']:.3f} @ th={best_f1_row['threshold']})")
+    ax.axvline(
+        x=best_f1_row["threshold"],
+        color="#D97706",
+        linestyle=":",
+        lw=1.8,
+        label=f"Max F1 ({best_f1_row['f1_score']:.3f} @ th={best_f1_row['threshold']})",
+    )
 
     ax.set_title("Trade-off Analysis: Threshold vs. Precision, Recall & F1", pad=15, fontweight="bold")
     ax.set_xlabel("Classification Decision Threshold", fontweight="bold")
@@ -282,7 +296,9 @@ def plot_model_comparison(
         means = cv_results_df[f"{metric}_mean"]
         stds = cv_results_df[f"{metric}_std"]
         offset = (i - n_metrics / 2 + 0.5) * width
-        bars = ax.bar(x + offset, means, width, yerr=stds, capsize=3, label=labels[i], color=palette[i % len(palette)], alpha=0.88)
+        ax.bar(
+            x + offset, means, width, yerr=stds, capsize=3, label=labels[i], color=palette[i % len(palette)], alpha=0.88
+        )
 
     ax.set_xticks(x)
     ax.set_xticklabels(models, fontweight="bold")

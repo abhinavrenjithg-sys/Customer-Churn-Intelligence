@@ -7,14 +7,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 import sys
 import time
 from pathlib import Path
 
 from src.data_loader import (
-    DEFAULT_DATA_FILE,
     load_raw_data,
     save_data_quality_report,
 )
@@ -53,18 +51,18 @@ def generate_markdown_report(summary: dict, output_path: Path) -> None:
 
     md_content = f"""# Customer Churn Intelligence — Model Evaluation Report
 
-**Generated on:** {time.strftime('%Y-%m-%d %H:%M:%S')}  
-**Primary Selected Architecture:** `{summary['selected_model']}`  
-**Hyperparameter Tuning:** `{summary['tuning_info'].get('best_params', {})}`  
+**Generated on:** {time.strftime("%Y-%m-%d %H:%M:%S")}
+**Primary Selected Architecture:** `{summary["selected_model"]}`
+**Hyperparameter Tuning:** `{summary["tuning_info"].get("best_params", {})}`
 
 ---
 
 ## 1. Executive Summary & Business Rationale
 
-In subscription businesses, identifying customers at risk of churn before they cancel is critical for revenue retention. 
+In subscription businesses, identifying customers at risk of churn before they cancel is critical for revenue retention.
 Because the cost of proactive customer retention outreach (a discount, customer success call, or perk) is drastically smaller than the customer lifetime value (LTV) lost from customer departure, **minimizing False Negatives (missed churners) while maintaining strong ROC-AUC is our primary technical objective**.
 
-The primary model was chosen based on 5-fold Stratified Cross-Validation on the training partition and subsequently evaluated once on the untouched held-out test set (20% sample, {summary['test_samples']} customers).
+The primary model was chosen based on 5-fold Stratified Cross-Validation on the training partition and subsequently evaluated once on the untouched held-out test set (20% sample, {summary["test_samples"]} customers).
 
 ---
 
@@ -78,27 +76,27 @@ The primary model was chosen based on 5-fold Stratified Cross-Validation on the 
 
 ## 3. Final Evaluation on Untouched Test Set
 
-- **Held-Out Test Samples:** {summary['test_samples']}
-- **True Churn Rate in Test Set:** {summary['test_churn_rate'] * 100:.2f}%
-- **Decision Threshold Applied:** {test_metrics['threshold']}
+- **Held-Out Test Samples:** {summary["test_samples"]}
+- **True Churn Rate in Test Set:** {summary["test_churn_rate"] * 100:.2f}%
+- **Decision Threshold Applied:** {test_metrics["threshold"]}
 
 ### Performance Metrics Table
 
 | Metric | Measured Value | Interpretation |
 | :--- | :--- | :--- |
-| **ROC-AUC** | **{test_metrics['roc_auc']:.4f}** | Overall ranking capability across all thresholds |
-| **PR-AUC (Avg Precision)** | **{test_metrics['pr_auc']:.4f}** | Performance specifically on the minority churn class |
-| **Recall (Sensitivity)** | **{test_metrics['recall']:.4f}** | Percentage of actual churners caught |
-| **Precision** | **{test_metrics['precision']:.4f}** | Percentage of flagged accounts who actually churn |
-| **F1-Score** | **{test_metrics['f1']:.4f}** | Harmonic mean of precision and recall |
-| **Brier Score** | **{test_metrics['brier_score']:.4f}** | Probability calibration accuracy (lower is better) |
+| **ROC-AUC** | **{test_metrics["roc_auc"]:.4f}** | Overall ranking capability across all thresholds |
+| **PR-AUC (Avg Precision)** | **{test_metrics["pr_auc"]:.4f}** | Performance specifically on the minority churn class |
+| **Recall (Sensitivity)** | **{test_metrics["recall"]:.4f}** | Percentage of actual churners caught |
+| **Precision** | **{test_metrics["precision"]:.4f}** | Percentage of flagged accounts who actually churn |
+| **F1-Score** | **{test_metrics["f1"]:.4f}** | Harmonic mean of precision and recall |
+| **Brier Score** | **{test_metrics["brier_score"]:.4f}** | Probability calibration accuracy (lower is better) |
 
 ### Test Confusion Matrix
 
 | | Predicted Retained (0) | Predicted Churn (1) |
 | :--- | :--- | :--- |
-| **Actual Retained (0)** | **{cm['true_negatives']}** (True Negatives) | **{cm['false_positives']}** (False Positives) |
-| **Actual Churn (1)** | **{cm['false_negatives']}** (False Negatives) | **{cm['true_positives']}** (True Positives) |
+| **Actual Retained (0)** | **{cm["true_negatives"]}** (True Negatives) | **{cm["false_positives"]}** (False Positives) |
+| **Actual Churn (1)** | **{cm["false_negatives"]}** (False Negatives) | **{cm["true_positives"]}** (True Positives) |
 
 ---
 
@@ -148,8 +146,12 @@ def main() -> int:
     csv_file = Path(args.data_path)
     df, quality_report = load_raw_data(csv_file)
     save_data_quality_report(quality_report, REPORTS_DIR / "data_quality_report.json")
-    logger.info("Dataset validated: %d rows, %d columns. Blank TotalCharges handled: %d.",
-                quality_report["rows"], quality_report["columns"], quality_report["blank_total_charges_count"])
+    logger.info(
+        "Dataset validated: %d rows, %d columns. Blank TotalCharges handled: %d.",
+        quality_report["rows"],
+        quality_report["columns"],
+        quality_report["blank_total_charges_count"],
+    )
 
     # 2. Generate EDA Visualizations
     if not args.skip_eda:
@@ -179,11 +181,13 @@ def main() -> int:
     logger.info("=" * 70)
     logger.info("CUSTOMER CHURN PIPELINE COMPLETED IN %.2f SECONDS", elapsed)
     logger.info("Selected Primary Model: %s", summary["selected_model"])
-    logger.info("Test ROC-AUC: %.4f | PR-AUC: %.4f | Recall: %.4f | F1: %.4f",
-                summary["test_metrics"]["roc_auc"],
-                summary["test_metrics"]["pr_auc"],
-                summary["test_metrics"]["recall"],
-                summary["test_metrics"]["f1"])
+    logger.info(
+        "Test ROC-AUC: %.4f | PR-AUC: %.4f | Recall: %.4f | F1: %.4f",
+        summary["test_metrics"]["roc_auc"],
+        summary["test_metrics"]["pr_auc"],
+        summary["test_metrics"]["recall"],
+        summary["test_metrics"]["f1"],
+    )
     logger.info("Artifacts saved to: %s", ARTIFACTS_DIR)
     logger.info("Reports saved to:   %s", REPORTS_DIR)
     logger.info("=" * 70)

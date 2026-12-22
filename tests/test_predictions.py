@@ -1,9 +1,7 @@
 """Unit and integration tests for inference engine, unseen category handling, and explanations."""
 
-import pytest
 import pandas as pd
-import numpy as np
-from pathlib import Path
+import pytest
 
 from src.predict import ChurnPredictor, ModelArtifactNotFoundError
 
@@ -127,7 +125,8 @@ def test_missing_model_raises_custom_exception(tmp_path):
 
 def test_app_helpers_and_loaders():
     """Verify Streamlit app utility loaders and data availability."""
-    import app
+    from dashboard import data as app
+
     metrics_data = app.load_metrics_and_summary()
     assert metrics_data is not None
     assert "test_metrics" in metrics_data

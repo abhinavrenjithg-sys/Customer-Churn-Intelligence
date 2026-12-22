@@ -1,5 +1,5 @@
 {
-  "source_path": "C:\\Users\\Lenovo\\Documents\\Customer Churn Prediction\\data\\raw\\WA_Fn-UseC_-Telco-Customer-Churn.csv",
+  "source_path": "WA_Fn-UseC_-Telco-Customer-Churn.csv",
   "rows": 7043,
   "columns": 21,
   "duplicate_rows": 0,
