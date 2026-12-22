@@ -522,7 +522,7 @@ if menu_selection == "📊 Executive Overview":
                     title=dict(text=""),
                 ),
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             st.markdown('</div>', unsafe_allow_html=True)
 
 
@@ -600,7 +600,7 @@ elif menu_selection == "🔍 Cohort Analytics":
                     xaxis=dict(gridcolor="rgba(255,255,255,0.06)", tickfont=dict(color="#94A3B8")),
                     yaxis=dict(tickfont=dict(color="#E2E8F0", size=11)),
                 )
-                st.plotly_chart(fig_pm, use_container_width=True)
+                st.plotly_chart(fig_pm, width="stretch")
         st.markdown('</div>', unsafe_allow_html=True)
 
     with c_right:
@@ -624,11 +624,11 @@ elif menu_selection == "🔍 Cohort Analytics":
                 xaxis=dict(gridcolor="rgba(255,255,255,0.06)", tickfont=dict(color="#94A3B8")),
                 yaxis=dict(gridcolor="rgba(255,255,255,0.06)", tickfont=dict(color="#94A3B8")),
             )
-            st.plotly_chart(fig_hist, use_container_width=True)
+            st.plotly_chart(fig_hist, width="stretch")
         st.markdown('</div>', unsafe_allow_html=True)
 
     with st.expander("📋 View Sample Records (First 50 rows)"):
-        st.dataframe(filtered_df.head(50), use_container_width=True)
+        st.dataframe(filtered_df.head(50), width="stretch")
 
 
 # ==========================================
@@ -767,7 +767,7 @@ elif menu_selection == "⚡ Subscriber Churn Prediction":
                 }
             ))
             gauge_fig.update_layout(height=260, margin=dict(l=20, r=20, t=40, b=20), paper_bgcolor="rgba(0,0,0,0)")
-            st.plotly_chart(gauge_fig, use_container_width=True)
+            st.plotly_chart(gauge_fig, width="stretch")
 
         with res_col2:
             st.markdown("<br>", unsafe_allow_html=True)
@@ -884,7 +884,7 @@ elif menu_selection == "📈 Model Performance & Validation":
     if cv_df is not None:
         display_cv = cv_df.copy()
         display_cv.columns = [c.replace("test_", "").replace("_", " ").title() for c in display_cv.columns]
-        st.dataframe(display_cv, use_container_width=True)
+        st.dataframe(display_cv, width="stretch")
     st.markdown('</div>', unsafe_allow_html=True)
 
     # Diagnostic Curves
@@ -894,23 +894,23 @@ elif menu_selection == "📈 Model Performance & Validation":
     with col_c1:
         roc_img = FIGURES_DIR / "roc_curve.png"
         if roc_img.exists():
-            st.image(str(roc_img), caption="Receiver Operating Characteristic (ROC) Curve", use_container_width=True)
+            st.image(str(roc_img), caption="Receiver Operating Characteristic (ROC) Curve", width="stretch")
 
     with col_c2:
         pr_img = FIGURES_DIR / "precision_recall_curve.png"
         if pr_img.exists():
-            st.image(str(pr_img), caption="Precision-Recall Curve with Baseline", use_container_width=True)
+            st.image(str(pr_img), caption="Precision-Recall Curve with Baseline", width="stretch")
 
     col_c3, col_c4 = st.columns(2)
     with col_c3:
         cm_img = FIGURES_DIR / "confusion_matrix.png"
         if cm_img.exists():
-            st.image(str(cm_img), caption="Held-Out Test Set Confusion Matrix", use_container_width=True)
+            st.image(str(cm_img), caption="Held-Out Test Set Confusion Matrix", width="stretch")
 
     with col_c4:
         th_img = FIGURES_DIR / "threshold_analysis.png"
         if th_img.exists():
-            st.image(str(th_img), caption="Precision, Recall & F1 vs. Classification Threshold", use_container_width=True)
+            st.image(str(th_img), caption="Precision, Recall & F1 vs. Classification Threshold", width="stretch")
 
 
 # ==========================================
@@ -930,7 +930,7 @@ elif menu_selection == "🧠 Explainability & Drivers":
 
     feat_img = FIGURES_DIR / "feature_importance.png"
     if feat_img.exists():
-        st.image(str(feat_img), caption="Top Predictive Features (Global Model Associations)", use_container_width=True)
+        st.image(str(feat_img), caption="Top Predictive Features (Global Model Associations)", width="stretch")
 
     st.markdown("""
     <div class="glass-panel" style="margin-top: 20px;">

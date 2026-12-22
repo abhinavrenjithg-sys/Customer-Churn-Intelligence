@@ -25,6 +25,7 @@ Built using the authentic **IBM Telco Customer Churn** dataset from Kaggle.
   - [Diagnostic Evaluation Figures](#diagnostic-evaluation-figures)
 - [Explainability & Risk Drivers](#explainability--risk-drivers)
 - [Interactive Streamlit Web Dashboard](#interactive-streamlit-web-dashboard)
+- [Deployment on AWS EC2](#deployment-on-aws-ec2)
 - [Reusable Inference Engine](#reusable-inference-engine)
 - [Automated Testing](#automated-testing)
 - [Limitations & Ethical Considerations](#limitations--ethical-considerations)
@@ -322,6 +323,32 @@ python -m streamlit run app.py
 4. **📈 Model Performance:** Confusion matrix, ROC curve, PR curve, threshold trade-off curve, and 5-fold cross-validation comparison table.
 5. **🧠 Explainability:** Global feature importance ranking, plain-English executive explanations, and correlation-versus-causation guidance.
 6. **ℹ️ About:** Data provenance, modeling methodology, responsible AI fairness considerations, and educational demo notices.
+
+---
+
+## ☁️ Deployment on AWS EC2
+
+The dashboard runs on a free-tier AWS EC2 instance as a `systemd` service (auto-starts on boot, restarts on failure).
+
+1. Launch an **Ubuntu 24.04** EC2 instance (`t2.micro` / `t3.micro`).
+2. In its security group, allow inbound **TCP 8501** (and SSH 22 from your IP).
+3. SSH in and run:
+
+```bash
+git clone https://github.com/abhinavrenjithg-sys/Customer-Churn-Intelligence.git
+cd Customer-Churn-Intelligence
+bash deploy/setup_ec2.sh
+```
+
+The script adds swap, installs pinned dependencies, runs the test suite, and starts the service at `http://<public-ip>:8501`.
+
+Update a running deployment:
+
+```bash
+git pull && sudo systemctl restart churn
+```
+
+> Dependencies are pinned in `requirements.txt`: the saved model was trained with scikit-learn 1.9.0 and does not load on newer versions.
 
 ---
 

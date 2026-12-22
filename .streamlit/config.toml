@@ -2,7 +2,12 @@
 gatherUsageStats = false
 
 [server]
-port = 8503
-headless = false
-enableCORS = false
-enableXsrfProtection = false
+port = 8501
+address = "0.0.0.0"
+headless = true
+enableCORS = true
+enableXsrfProtection = true
+maxUploadSize = 50
+
+[theme]
+base = "dark"
