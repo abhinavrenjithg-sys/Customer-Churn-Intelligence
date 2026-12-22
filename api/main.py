@@ -19,7 +19,9 @@ from typing import Any
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 
+from api.rate_limit import RateLimiter
 from api.schemas import (
     BatchPredictRequest,
     BatchPredictResponse,
@@ -40,7 +42,10 @@ MODEL_PATH = ARTIFACTS_DIR / "best_model_pipeline.joblib"
 METRICS_PATH = ARTIFACTS_DIR / "model_metrics.json"
 API_VERSION = "1.1.0"
 
+RATE_LIMIT_PER_MINUTE = int(os.getenv("CHURN_RATE_LIMIT_PER_MINUTE", "60"))
+
 state: dict[str, Any] = {}
+limiter = RateLimiter(RATE_LIMIT_PER_MINUTE)
 
 
 def _load_metrics() -> dict[str, Any]:
@@ -81,7 +86,16 @@ async def request_context(request: Request, call_next: Callable[[Request], Await
     """Attach a request ID and log latency for every call (useful for tracing in production)."""
     request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
     start = time.perf_counter()
-    response = await call_next(request)
+    client = request.client.host if request.client else "unknown"
+    wait = limiter.retry_after(client) if request.url.path.startswith("/v1/") else 0
+    if wait:
+        response: Response = JSONResponse(
+            {"detail": f"Too many requests. Try again in {wait} seconds."},
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            headers={"Retry-After": str(wait)},
+        )
+    else:
+        response = await call_next(request)
     elapsed_ms = (time.perf_counter() - start) * 1000
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Process-Time-Ms"] = f"{elapsed_ms:.1f}"

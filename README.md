@@ -13,7 +13,7 @@ Built using the authentic **IBM Telco Customer Churn** dataset from Kaggle.
 - **ML pipeline:** leakage-safe preprocessing, 5-fold stratified CV across 4 models, GridSearchCV tuning — **ROC-AUC 0.84** on a held-out test set.
 - **REST API (FastAPI):** strict schema validation, ~28 ms single-customer latency, batch scoring of 1,000 customers in ~60 ms, SHAP explanations, request tracing.
 - **Dashboard (Streamlit):** cohort analytics, real-time risk simulator, per-customer SHAP drivers.
-- **Engineering:** 76 automated tests (95% coverage), GitHub Actions CI (lint → test → Docker build + smoke test), Docker, AWS EC2 deployment.
+- **Engineering:** 78 automated tests (95% coverage), GitHub Actions CI (lint → test → Docker build + smoke test), Docker, AWS EC2 deployment.
 
 ![Customer Churn Intelligence Live Dashboard](reports/figures/dashboard_demo.png)
 
@@ -57,7 +57,7 @@ In telecommunications and recurring subscription models, customer retention is o
 3. **Hyperparameter Tuning:** `GridSearchCV` optimization prioritizing ROC-AUC and Recall.
 4. **Global & Local Explainability:** TreeSHAP and feature importance providing transparent insight into why a specific subscriber is flagged.
 5. **Interactive Streamlit Web Dashboard:** Multi-page dashboard with real-time risk gauges, cohort filtering, threshold tuning, and actionable retention playbooks.
-6. **Robust Test Suite:** 76 automated tests covering the pipeline, API and dashboard.
+6. **Robust Test Suite:** 78 automated tests covering the pipeline, API and dashboard.
 
 ---
 
@@ -131,6 +131,7 @@ Customer-Churn-Intelligence/
 ├── docker-compose.yml              # Runs API + dashboard together
 ├── .github/workflows/ci.yml        # Lint → test (3.12, 3.13) → Docker build + smoke test
 ├── deploy/setup_ec2.sh             # One-command AWS EC2 setup (systemd services)
+├── deploy/setup_https.sh           # Custom domain and automatic HTTPS (Caddy)
 ├── api/
 │   ├── main.py                     # FastAPI service: /health, /v1/predict, /v1/predict/batch, /v1/explain
 │   └── schemas.py                  # Pydantic request/response models with strict validation
@@ -394,6 +395,7 @@ curl -X POST localhost:8000/v1/explain -H "Content-Type: application/json" -d '{
 ```
 
 **Design choices**
+- **Request limit:** 60 scoring requests a minute per client, then `429` with `Retry-After`. Change it with `CHURN_RATE_LIMIT_PER_MINUTE`.
 - **Strict validation:** every categorical field only accepts values seen in training, numeric fields are range-checked and unknown fields are rejected, so bad input gets a clear `422` instead of a silently wrong score.
 - **Readable explanations:** SHAP values from one-hot columns are summed back to the original feature and labelled with the customer's actual value (`Contract: Month-to-month`), so each factor appears once.
 - **Latency:** inference runs single-threaded, which is faster than the default parallel setting for small requests on a 2-vCPU server: single-customer latency fell from ~120 ms to ~28 ms, and 1,000 customers score in ~60 ms in one vectorized call.
@@ -431,6 +433,14 @@ bash deploy/setup_ec2.sh
 The script adds swap, installs the pinned dependencies and runs the full test suite. If any test fails, the deploy stops. Otherwise it starts:
 - Dashboard → `http://<public-ip>:8501`
 - API docs → `http://<public-ip>:8000/docs`
+
+**Custom domain with HTTPS.** Point an `A` record at the server, open ports 80 and 443, then run:
+
+```bash
+bash deploy/setup_https.sh churn.example.com
+```
+
+This puts both apps behind [Caddy](https://caddyserver.com), which gets and renews the certificate. The dashboard is served at `/` and the API at `/api/docs`, so port 8000 can be closed.
 
 Update a running deployment:
 
@@ -486,7 +496,7 @@ print("Top Risks:", result["explanation"]["top_risk_factors"])
 ## 🧪 Automated Testing
 
 ```bash
-pytest --cov                 # 76 tests, 95% coverage
+pytest --cov                 # 78 tests, 95% coverage
 ruff check . && ruff format --check .
 ```
 

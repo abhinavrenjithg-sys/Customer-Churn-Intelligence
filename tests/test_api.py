@@ -5,8 +5,14 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from api.main import app
+from api.main import app, limiter
+from api.rate_limit import RateLimiter
 from api.schemas import MAX_BATCH_SIZE
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limit():
+    limiter._hits.clear()
 
 
 @pytest.fixture(scope="module")
@@ -109,6 +115,25 @@ def test_batch_limits(client, valid_customer):
     assert client.post("/v1/predict/batch", json={"customers": []}).status_code == 422
     too_many = [valid_customer] * (MAX_BATCH_SIZE + 1)
     assert client.post("/v1/predict/batch", json={"customers": too_many}).status_code == 422
+
+
+def test_rate_limit_returns_429_but_health_stays_open(client):
+    codes = [client.get("/v1/model").status_code for _ in range(limiter.limit + 1)]
+    assert codes[:-1] == [200] * limiter.limit
+    assert codes[-1] == 429
+    blocked = client.get("/v1/model")
+    assert int(blocked.headers["Retry-After"]) >= 1
+    assert client.get("/health").status_code == 200
+
+
+def test_rate_limiter_is_per_client_and_recovers():
+    now = [0.0]
+    rl = RateLimiter(limit=2, window=60, clock=lambda: now[0])
+    assert [rl.retry_after("a") for _ in range(3)] == [0, 0, 60]
+    assert rl.retry_after("b") == 0
+    now[0] = 61
+    assert rl.retry_after("a") == 0
+    assert "b" not in rl._hits
 
 
 def test_unavailable_when_model_missing(monkeypatch, tmp_path, valid_customer):
