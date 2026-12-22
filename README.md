@@ -400,7 +400,7 @@ curl -X POST localhost:8000/v1/explain -H "Content-Type: application/json" -d '{
 - **Request limit:** 60 scoring requests a minute per client, then `429` with `Retry-After`. Change it with `CHURN_RATE_LIMIT_PER_MINUTE`.
 - **Strict validation:** every categorical field only accepts values seen in training, numeric fields are range-checked and unknown fields are rejected, so bad input gets a clear `422` instead of a silently wrong score.
 - **Readable explanations:** SHAP values from one-hot columns are summed back to the original feature and labelled with the customer's actual value (`Contract: Month-to-month`), so each factor appears once.
-- **Latency:** inference runs single-threaded, which is faster than the default parallel setting for small requests on a 2-vCPU server: single-customer latency fell from ~120 ms to ~28 ms, and 1,000 customers score in ~60 ms in one vectorized call.
+- **Latency:** inference runs single-threaded, which is faster than the default parallel setting for small requests on a 2-vCPU server: model prediction time for one customer fell from 59 ms to 20 ms. Through the API, one customer takes ~28 ms and 1,000 customers ~60 ms in one vectorized call.
 
 ---
 
